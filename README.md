@@ -1,5 +1,7 @@
 # A lower bound for distinct distances between two planar point sets
 
+[![DOI](https://zenodo.org/badge/github/1502144561.svg)](https://doi.org/10.5281/zenodo.25441735)
+
 **Takuma Hasegawa** · [Paper (PDF)](paper/erdos661.pdf) · [TeX source](paper/erdos661.tex) · [Reading guide](proofs/README.md)
 
 This preprint proposes a negative answer to [Erdős problem 661](https://www.erdosproblems.com/661). The proof has not undergone external peer review.

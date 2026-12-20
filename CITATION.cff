@@ -6,6 +6,7 @@ authors:
   orcid: "https://orcid.org/0009-0003-1587-4050"
 title: "A lower bound for distinct distances between two planar point sets"
 version: 1.0.0
+doi: "10.5281/zenodo.25441735"
 date-released: 2026-12-18
 license: Apache-2.0
 url: "https://github.com/KuhakuLabs/erdos-661"
