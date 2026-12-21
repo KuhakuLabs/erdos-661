@@ -28,8 +28,9 @@ noncomputable def b : ArithmeticFunction ℝ :=
 noncomputable def chi4 : ArithmeticFunction ℝ :=
   ⟨fun n => (ZMod.χ₄ n : ℝ), by simp⟩
 
-/-- The terms at the prime two require allowing twice a square. -/
-noncomputable def squares : ArithmeticFunction ℝ :=
+/-- Indicator of positive squares and their doubles.
+The second case accounts for odd powers of two. -/
+noncomputable def squareOrTwiceSquare : ArithmeticFunction ℝ :=
   ⟨fun n => if n ≠ 0 ∧ (IsSquare n ∨ ∃ k : ℕ, n = 2 * k ^ 2) then 1 else 0, by simp⟩
 
 theorem b_apply (n : ℕ) :
@@ -37,15 +38,16 @@ theorem b_apply (n : ℕ) :
 
 theorem chi4_apply (n : ℕ) : chi4 n = (ZMod.χ₄ n : ℝ) := rfl
 
-theorem squares_apply (n : ℕ) :
-    squares n = if n ≠ 0 ∧ (IsSquare n ∨ ∃ k : ℕ, n = 2 * k ^ 2) then 1 else 0 := rfl
+theorem squareOrTwiceSquare_apply (n : ℕ) :
+    squareOrTwiceSquare n =
+      if n ≠ 0 ∧ (IsSquare n ∨ ∃ k : ℕ, n = 2 * k ^ 2) then 1 else 0 := rfl
 
 theorem b_nonneg (n : ℕ) : 0 ≤ b n := by
   rw [b_apply]
   split <;> simp
 
-theorem squares_nonneg (n : ℕ) : 0 ≤ squares n := by
-  rw [squares_apply]
+theorem squareOrTwiceSquare_nonneg (n : ℕ) : 0 ≤ squareOrTwiceSquare n := by
+  rw [squareOrTwiceSquare_apply]
   split <;> simp
 
 private theorem even_exponents_mul {m n : ℕ} (h : m.Coprime n) (P : ℕ → Prop) :
@@ -70,7 +72,9 @@ private theorem multiplicative_of_even_exponents (f : ArithmeticFunction ℝ) (P
   simp only [h _ (mul_ne_zero hm hn), h _ hm, h _ hn, even_exponents_mul hmn,
     ite_and, ite_mul, one_mul, zero_mul]
 
-theorem b_iff (n : ℕ) :
+/-- Only primes congruent to 3 modulo 4 need even exponents.
+Zero is a sum of two squares, although the arithmetic function `b` vanishes there. -/
+theorem sum_two_squares_iff_even_exponents (n : ℕ) :
     (∃ a b : ℕ, n = a ^ 2 + b ^ 2) ↔
       ∀ p ∈ n.primeFactors, p % 4 = 3 → Even (n.factorization p) := by
   rw [Nat.eq_sq_add_sq_iff]
@@ -80,7 +84,8 @@ theorem b_iff (n : ℕ) :
 theorem b_multiplicative : b.IsMultiplicative := by
   apply multiplicative_of_even_exponents b (fun p => p % 4 = 3)
   intro n hn
-  simp only [b_apply, hn, ne_eq, not_false_eq_true, true_and, b_iff]
+  simp only [b_apply, hn, ne_eq, not_false_eq_true, true_and,
+    sum_two_squares_iff_even_exponents]
   split <;> simp_all
 
 theorem chi4_multiplicative : chi4.IsMultiplicative := by
@@ -88,8 +93,9 @@ theorem chi4_multiplicative : chi4.IsMultiplicative := by
   intro m n _
   simp [chi4_apply, map_mul]
 
-/-- A single factor of two accounts for the only possible odd exponent. -/
-theorem squares_iff (n : ℕ) :
+/-- Only the exponent of two may be odd. This criterion includes zero,
+where the indicator `squareOrTwiceSquare` vanishes. -/
+theorem square_or_twice_square_iff_even_exponents (n : ℕ) :
     (IsSquare n ∨ ∃ k : ℕ, n = 2 * k ^ 2) ↔
       ∀ p ∈ n.primeFactors, p ≠ 2 → Even (n.factorization p) := by
   constructor
@@ -129,10 +135,11 @@ theorem squares_iff (n : ℕ) :
       obtain ⟨k, hk⟩ := hs.exists_sq
       exact ⟨k, by rw [← hk, Nat.mul_div_cancel' hd]⟩
 
-theorem squares_multiplicative : squares.IsMultiplicative := by
-  apply multiplicative_of_even_exponents squares (fun p => p ≠ 2)
+theorem squareOrTwiceSquare_multiplicative : squareOrTwiceSquare.IsMultiplicative := by
+  apply multiplicative_of_even_exponents squareOrTwiceSquare (fun p => p ≠ 2)
   intro n hn
-  simp only [squares_apply, hn, ne_eq, not_false_eq_true, true_and, squares_iff]
+  simp only [squareOrTwiceSquare_apply, hn, ne_eq, not_false_eq_true, true_and,
+    square_or_twice_square_iff_even_exponents]
   split <;> simp_all
 
 /-! ## A convolution majorant for pairs of sums of two squares -/
@@ -156,35 +163,47 @@ private theorem zeta_chi4_prime_pow {p : ℕ} (hp : p.Prime) (k : ℕ) :
 
 /-- At a split prime the divisor sum already dominates the entire convolution. -/
 private theorem conv_le_split_prime {p : ℕ} (hp : p.Prime) (h : p % 4 = 1) (k : ℕ) :
-    (b * b) (p ^ k) ≤ (squares * (ζ * chi4)) (p ^ k) := by
+    (b * b) (p ^ k) ≤ (squareOrTwiceSquare * (ζ * chi4)) (p ^ k) := by
   have eval (j : ℕ) : (ζ * chi4) (p ^ j) = (j : ℝ) + 1 := by
     rw [zeta_chi4_prime_pow hp, chi4_apply, ZMod.χ₄_nat_one_mod_four h]
     simp
-  rw [convolution_prime_pow b b hp, convolution_prime_pow squares _ hp]
+  rw [convolution_prime_pow b b hp, convolution_prime_pow squareOrTwiceSquare _ hp]
   calc
     _ ≤ ∑ _i ∈ range (k + 1), (1 : ℝ) := by
       refine sum_le_sum fun i _ => ?_
       exact (mul_le_of_le_one_left (b_nonneg _) (b_le_one _)).trans (b_le_one _)
-    _ = squares (p ^ 0) * (ζ * chi4) (p ^ (k - 0)) := by
+    _ = squareOrTwiceSquare (p ^ 0) * (ζ * chi4) (p ^ (k - 0)) := by
       rw [eval]
-      simp [squares_apply]
+      simp [squareOrTwiceSquare_apply]
     _ ≤ _ := by
       refine single_le_sum
-        (f := fun i => squares (p ^ i) * (ζ * chi4) (p ^ (k - i)))
-        (fun i _ => mul_nonneg (squares_nonneg _) ?_) (a := 0) (by simp)
+        (f := fun i => squareOrTwiceSquare (p ^ i) * (ζ * chi4) (p ^ (k - i)))
+        (fun i _ => mul_nonneg (squareOrTwiceSquare_nonneg _) ?_) (a := 0) (by simp)
       rw [eval]
       positivity
+
+private theorem b_inert_prime_pow_eq_zero_of_odd {p j : ℕ} (hp : p.Prime)
+    (hmod : p % 4 = 3) (hj : Odd j) : b (p ^ j) = 0 := by
+  obtain ⟨i, rfl⟩ := hj
+  rw [b_apply, ite_eq_right]
+  rintro ⟨_, rep⟩
+  have hmem : p ∈ (p ^ (2 * i + 1)).primeFactors := by
+    rw [Nat.primeFactors_prime_pow (Nat.succ_ne_zero _) hp]
+    exact mem_singleton_self _
+  have heven := (sum_two_squares_iff_even_exponents _).mp rep p hmem hmod
+  rw [Nat.factorization_pow_self hp] at heven
+  exact Nat.not_even_iff_odd.mpr ⟨i, rfl⟩ heven
 
 /-- At two and the inert primes we can bound each convolution term separately. -/
 private theorem conv_le_nonsplit_prime {p : ℕ} (hp : p.Prime)
     (h : p = 2 ∨ p % 4 = 3) (k : ℕ) :
-    (b * b) (p ^ k) ≤ (squares * (ζ * chi4)) (p ^ k) := by
+    (b * b) (p ^ k) ≤ (squareOrTwiceSquare * (ζ * chi4)) (p ^ k) := by
   have bounds (j : ℕ) :
-      b (p ^ j) ≤ squares (p ^ j) ∧ b (p ^ j) ≤ (ζ * chi4) (p ^ j) := by
+      b (p ^ j) ≤ squareOrTwiceSquare (p ^ j) ∧ b (p ^ j) ≤ (ζ * chi4) (p ^ j) := by
     rw [zeta_chi4_prime_pow hp]
     rcases h with rfl | h
-    · have sq : squares (2 ^ j) = 1 := by
-        rw [squares_apply, ite_eq_left]
+    · have sq : squareOrTwiceSquare (2 ^ j) = 1 := by
+        rw [squareOrTwiceSquare_apply, ite_eq_left]
         refine ⟨pow_ne_zero j hp.ne_zero, ?_⟩
         rcases Nat.even_or_odd j with hj | ⟨i, rfl⟩
         · exact Or.inl (hj.isSquare_pow _)
@@ -197,34 +216,25 @@ private theorem conv_le_nonsplit_prime {p : ℕ} (hp : p.Prime)
         ← Fin.sum_univ_eq_sum_range (fun i => (-1 : ℝ) ^ i), Fin.sum_neg_one_pow]
       simp only [Nat.even_add_one, ite_not]
       by_cases hj : Even j
-      · have sq : squares (p ^ j) = 1 := by
-          rw [squares_apply, ite_eq_left ⟨pow_ne_zero j hp.ne_zero, Or.inl (hj.isSquare_pow _)⟩]
+      · have sq : squareOrTwiceSquare (p ^ j) = 1 := by
+          rw [squareOrTwiceSquare_apply,
+            ite_eq_left ⟨pow_ne_zero j hp.ne_zero, Or.inl (hj.isSquare_pow _)⟩]
         rw [sq, ite_eq_left hj]
         exact ⟨b_le_one _, b_le_one _⟩
-      · have zero : b (p ^ j) = 0 := by
-          have hj0 : j ≠ 0 := by
-            rintro rfl
-            exact hj Even.zero
-          rw [b_apply, ite_eq_right]
-          rintro ⟨_, rep⟩
-          have hmem : p ∈ (p ^ j).primeFactors := by
-            rw [Nat.primeFactors_prime_pow hj0 hp]
-            exact mem_singleton_self _
-          exact hj (by simpa only [Nat.factorization_pow_self hp] using
-            (b_iff _).mp rep p hmem h)
-        rw [zero, ite_eq_right hj]
-        exact ⟨squares_nonneg _, le_rfl⟩
-  rw [convolution_prime_pow b b hp, convolution_prime_pow squares _ hp]
+      · rw [b_inert_prime_pow_eq_zero_of_odd hp h (Nat.not_even_iff_odd.mp hj), ite_eq_right hj]
+        exact ⟨squareOrTwiceSquare_nonneg _, le_rfl⟩
+  rw [convolution_prime_pow b b hp, convolution_prime_pow squareOrTwiceSquare _ hp]
   exact sum_le_sum fun i _ =>
-    mul_le_mul (bounds i).1 (bounds (k - i)).2 (b_nonneg _) (squares_nonneg _)
+    mul_le_mul (bounds i).1 (bounds (k - i)).2 (b_nonneg _) (squareOrTwiceSquare_nonneg _)
 
 /-- Bound the ordered factorizations of n into two positive sums of two squares. -/
 theorem conv_le (n : ℕ) :
-    (b * b) n ≤ (squares * (ζ * chi4)) n := by
+    (b * b) n ≤ (squareOrTwiceSquare * (ζ * chi4)) n := by
   by_cases hn : n = 0
   · simp [hn]
   have hl := b_multiplicative.mul b_multiplicative
-  have hr := squares_multiplicative.mul (isMultiplicative_zeta.natCast.mul chi4_multiplicative)
+  have hr := squareOrTwiceSquare_multiplicative.mul
+    (isMultiplicative_zeta.natCast.mul chi4_multiplicative)
   rw [hl.multiplicative_factorization _ hn, hr.multiplicative_factorization _ hn]
   refine prod_le_prod₀ (fun p _ => ?_) (fun p hmem => ?_)
   · simp only [mul_apply]
@@ -262,13 +272,13 @@ private theorem scaled_squares_harmonic_le (X a : ℕ) (ha : 0 < a) :
   apply (inv_le_inv₀ (by positivity) (by positivity)).mpr
   exact_mod_cast Nat.le_mul_of_pos_left (k ^ 2) ha
 
-theorem squares_harmonic_le (X : ℕ) :
-    (∑ n ∈ Icc 1 X, squares n / n) ≤ 4 := by
+theorem squareOrTwiceSquare_harmonic_le (X : ℕ) :
+    (∑ n ∈ Icc 1 X, squareOrTwiceSquare n / n) ≤ 4 := by
   have h := add_le_add (scaled_squares_harmonic_le X 1 (by decide))
     (scaled_squares_harmonic_le X 2 (by decide))
   rw [sum_filter, sum_filter, ← sum_add_distrib] at h
   refine le_trans (sum_le_sum fun n hn => ?_) (h.trans (by norm_num))
-  rw [squares_apply, ite_div, one_div, zero_div]
+  rw [squareOrTwiceSquare_apply, ite_div, one_div, zero_div]
   split
   · rename_i hsq
     rcases hsq.2 with hsq | htwice
@@ -363,19 +373,20 @@ private theorem conv_harmonic_le (X : ℕ) :
     simp only [harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast]
     exact sum_nonneg fun _ _ => by positivity
   calc
-    _ ≤ ∑ n ∈ Icc 1 X, (squares * (ζ * chi4)) n / n :=
+    _ ≤ ∑ n ∈ Icc 1 X, (squareOrTwiceSquare * (ζ * chi4)) n / n :=
       sum_le_sum fun n _ => div_le_div_of_nonneg_right (conv_le n) (by positivity)
-    _ ≤ (∑ n ∈ Icc 1 X, squares n / n) * (harmonic X : ℝ) := by
+    _ ≤ (∑ n ∈ Icc 1 X, squareOrTwiceSquare n / n) * (harmonic X : ℝ) := by
       rw [sum_conv_div, sum_mul]
       refine sum_le_sum fun n _ => mul_le_mul_of_nonneg_left ?_
-        (div_nonneg (squares_nonneg n) (by positivity))
+        (div_nonneg (squareOrTwiceSquare_nonneg n) (by positivity))
       exact zeta_chi4_harmonic_le (Nat.div_le_self X n)
-    _ ≤ _ := mul_le_mul_of_nonneg_right (squares_harmonic_le X) hH
+    _ ≤ _ := mul_le_mul_of_nonneg_right (squareOrTwiceSquare_harmonic_le X) hH
 
 /-- The two factors in the convolution give a square root of a logarithm. -/
 theorem harmonic_le :
     ∃ C : ℝ, 0 < C ∧ ∀ X : ℕ, 2 ≤ X →
       (∑ n ∈ Icc 1 X, b n / n) ≤ C * Real.sqrt (Real.log X) := by
+  -- For X ≥ 2, 4 H(X²) ≤ 4 (1 + 2 log X) ≤ 16 log X, giving the coefficient √16 = 4.
   refine ⟨4, by norm_num, fun X hX => ?_⟩
   have hlog : 1 ≤ 2 * Real.log X := by
     have h := Real.log_le_log (by norm_num : (0 : ℝ) < 2) (show 2 ≤ (X : ℝ) by exact_mod_cast hX)

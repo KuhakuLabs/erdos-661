@@ -60,7 +60,8 @@ variable (X) in
 points $x_1, \ldots, x_n, y_1, \ldots, y_n$ in `X`.
 
 The $x_i$ form a set `A` of $n$ points, the $y_j$ form a set `B` of $n$ points, and `A` and `B`
-are disjoint, so all $2n$ points are distinct. -/
+are disjoint, so all $2n$ points are distinct.
+If `X` has fewer than $2n$ points, there are no candidates and Lean uses `sInf (∅ : Set ℕ) = 0`. -/
 noncomputable def minimalCrossDistances (n : ℕ) : ℕ :=
   sInf {m : ℕ | ∃ A B : Finset X, #A = n ∧ #B = n ∧ Disjoint A B ∧
     #(crossDistanceSet A B) = m}
@@ -70,7 +71,8 @@ noncomputable def distinctDistances (points : Finset X) : ℕ :=
   #(points.offDiag.image fun p : X × X => dist p.1 p.2)
 
 variable (X) in
-/-- The minimum over one set of n points, with no colouring. -/
+/-- The minimum over one set of $n$ points, with no colouring.
+If `X` has fewer than $n$ points, there are no candidates and Lean uses `sInf (∅ : Set ℕ) = 0`. -/
 noncomputable def minimalDistinctDistances (n : ℕ) : ℕ :=
   sInf {m : ℕ | ∃ points : Finset X, #points = n ∧ distinctDistances points = m}
 
@@ -189,9 +191,9 @@ theorem minimalDistinctDistances_le_sumTwoSquares (m : ℕ) :
   rw [two_mul]
   exact Nat.lt_succ_of_le (Nat.add_le_add (hcoord hp₁ hq₁) (hcoord hp₂ hq₂))
 
-/-- Applying the upper bound for sums of two squares at 4n suffices
-for all distances among 2n points, before any partition is chosen. -/
-theorem erdos_661.variants.grid_upper_bound_mono :
+/-- Choose $2n$ points from the grid above with $m = 2n$. Each squared distance is
+a sum of two squares bounded by $4n$. Counting these sums bounds the one-set minimum. -/
+theorem erdos_661.variants.grid_upper_bound_one_set :
     (fun n => (minimalDistinctDistances ℝ² (2 * n) : ℝ)) =O[atTop]
       (fun (n : ℕ) => (n : ℝ) / (n : ℝ).log.sqrt) := by
   obtain ⟨C, hC, hcount⟩ := sumTwoSquares_upper
@@ -213,7 +215,7 @@ theorem erdos_661.variants.grid_upper_bound_mono :
     _ = 4 * C * ((n : ℝ) / Real.sqrt (Real.log n)) := by ring
 
 /--
-Take $2n$ points of a square grid with at least $2n$ points. By [Er46] they determine
+The $2n$ points chosen from the grid above determine, by [Er46],
 $O(n / \sqrt{\log n})$ distinct distances. Splitting them into two halves of $n$ points shows
 that $F(n) = O(n / \sqrt{\log n})$. So the question is whether this trivial bound can be
 improved by more than a constant factor.
@@ -222,7 +224,7 @@ theorem erdos_661.variants.grid_upper_bound :
     (fun n => (minimalCrossDistances ℝ² n : ℝ)) =O[atTop]
       (fun (n : ℕ) => (n : ℝ) / (n : ℝ).log.sqrt) := by
   refine Asymptotics.IsBigO.trans (Asymptotics.IsBigO.of_bound' ?_)
-    erdos_661.variants.grid_upper_bound_mono
+    erdos_661.variants.grid_upper_bound_one_set
   filter_upwards with n
   rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
   exact_mod_cast erdos_661.variants.le_minimalDistinctDistances n
@@ -269,7 +271,7 @@ theorem erdos_661.variants.lenz (n : ℕ) :
 /-- Compose the second little-o estimate with the one-set grid bound. -/
 theorem erdos_661.variants.little_o_implies_main :
     erdos_661.variants.little_o_distinct_distances → erdos_661 :=
-  fun h => Asymptotics.IsLittleO.trans_isBigO h erdos_661.variants.grid_upper_bound_mono
+  fun h => Asymptotics.IsLittleO.trans_isBigO h erdos_661.variants.grid_upper_bound_one_set
 
 /-! ## Conditional answers -/
 
@@ -290,11 +292,13 @@ theorem erdos_661.variants.negativeAnswer
 
 #check erdos_661.variants.le_minimalDistinctDistances
 #print axioms erdos_661.variants.le_minimalDistinctDistances
-#check erdos_661.variants.grid_upper_bound_mono
-#print axioms erdos_661.variants.grid_upper_bound_mono
+#check erdos_661.variants.grid_upper_bound_one_set
+#print axioms erdos_661.variants.grid_upper_bound_one_set
 #check erdos_661.variants.grid_upper_bound
 #print axioms erdos_661.variants.grid_upper_bound
-#check erdos_661.variants.lenz
+#check (erdos_661.variants.lenz : ∀ n : ℕ,
+  ∃ A B : Finset (EuclideanSpace ℝ (Fin 4)), #A = n ∧ #B = n ∧ Disjoint A B ∧
+    ∀ x ∈ A, ∀ y ∈ B, dist x y = 1)
 #print axioms erdos_661.variants.lenz
 #check erdos_661.variants.little_o_implies_main
 #print axioms erdos_661.variants.little_o_implies_main
