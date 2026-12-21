@@ -24,9 +24,11 @@ The [main text without appendices](paper/bipartite-distances.pdf) cites this res
 
 ## Reproduce the checks
 
-The Lean theorems [`lowerBound` and `negativeAnswer`](lean4/HeightBridge.lean) assume [three hypotheses](proofs/README.md#what-lean-checks) called `HistoryInput`, `HighMultiplicity` and `GeometryInput`. The proofs of these three hypotheses are not formalized in Lean.
+[661.lean](lean4/661.lean) adapts the [Formal Conjectures statements](https://github.com/google-deepmind/formal-conjectures/blob/280e5a84ca27025aa43f8cc96d3ff972b7f4a3d6/FormalConjectures/ErdosProblems/661.lean). It proves the balanced split inequality, the grid upper bound and Lenz's four-dimensional construction unconditionally. [SumTwoSquares.lean](lean4/SumTwoSquares.lean) proves the counting estimate used for the grid.
 
-With Nix flakes enabled, run the finite examples and check all five Lean modules from the repository root.
+The negative answers to both little-$o$ questions use the same [three hypotheses](proofs/README.md#what-lean-checks) as [`lowerBound` and `negativeAnswer`](lean4/HeightBridge.lean). Lean does not prove `HistoryInput`, `HighMultiplicity` or `GeometryInput`.
+
+With Nix flakes enabled, run the finite examples and check all seven Lean modules from the repository root.
 
 ```sh
 nix develop "path:$PWD#paper" -c python3 scripts/check.py

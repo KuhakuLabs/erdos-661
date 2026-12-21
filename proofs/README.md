@@ -39,9 +39,17 @@ with the required properties.
 
 ## What Lean checks
 
-[ClosingSequence](../lean4/ClosingSequence.lean) specializes the
-[Formal Conjectures definitions](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/661.lean)
-to the real plane. It takes the minimum over disjoint sets with $n$ points **each**.
+[661.lean](../lean4/661.lean) adapts the
+[Formal Conjectures file](https://github.com/google-deepmind/formal-conjectures/blob/280e5a84ca27025aa43f8cc96d3ff972b7f4a3d6/FormalConjectures/ErdosProblems/661.lean)
+without requiring that repository. In the `Erdos661` namespace, `erdos_661` and
+`erdos_661.variants.little_o_distinct_distances` state the two questions as propositions.
+The second would imply the first by the one-set grid upper bound. This implication,
+the grid and split bounds, and the four-dimensional Lenz construction are
+unconditional. The two `negativeAnswer` theorems use the three hypotheses below.
+The check script prints the types and axioms of these results.
+
+[ClosingSequence](../lean4/ClosingSequence.lean) uses the same minimum for disjoint
+sets in the real plane with $n$ points **each**, as verified by `minimalCrossDistances_plane`.
 It proves attainment, extracts records, transfers the subset comparison, chooses
 a moving threshold and derives a contradiction in each branch under explicit
 hypotheses. The moving threshold uses the largest successful index up to the
